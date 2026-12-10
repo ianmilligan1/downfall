@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cost of Downfall: an adjustable estimate</title>
+<meta name="description" content="An interactive model of the deaths an invasion of Japan in 1945-46 might have caused. Every assumption is adjustable.">
+<style>
+:root{
+  --paper:#f4efe4; --card:#fbf8f1; --ink:#1d1b18; --muted:#6a645a; --rule:#cfc6b4;
+  --us:#1f3a5f; --jmil:#8c2f2f; --jciv:#c4633f; --famine:#c9982f; --asia:#4f7563; --pow:#6b5b86;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --mono: ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);font-family:var(--serif);line-height:1.5;font-size:17px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+header{border-top:4px solid var(--ink);border-bottom:1px solid var(--ink);padding:18px 0 16px;margin-bottom:22px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.05;margin:6px 0 10px;font-weight:700;letter-spacing:-.01em}
+.dek{max-width:760px;margin:0;color:#3a362f}
+h2{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 12px;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:26px;align-items:start}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--rule);padding:18px;margin-bottom:18px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+button.preset{font-family:var(--mono);font-size:12.5px;padding:8px 10px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:0}
+button.preset:hover{background:#e9e1cf}
+button.preset[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.preset-note{font-size:14px;color:var(--muted);margin:10px 0 0;min-height:2.6em}
+fieldset{border:0;border-top:1px solid var(--rule);margin:0;padding:14px 0 2px}
+fieldset:first-of-type{border-top:0;padding-top:0}
+legend{font-weight:700;font-size:17px;padding:0;float:left;width:100%;margin-bottom:6px}
+legend+*{clear:both}
+.toggle{display:flex;align-items:center;gap:8px;font-size:15px;margin:6px 0 10px}
+.toggle input{width:17px;height:17px;accent-color:var(--ink)}
+.ctl{margin:0 0 14px}
+.ctl.off{opacity:.35}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.ctl output{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.ctl input[type=range]{width:100%;accent-color:var(--ink);margin:4px 0 0}
+.hint{font-size:12.5px;color:var(--muted);font-family:var(--mono);line-height:1.35;margin-top:2px}
+.total{display:flex;flex-wrap:wrap;gap:8px 34px;align-items:flex-end}
+.big{font-size:clamp(46px,8vw,84px);font-weight:700;line-height:.95;letter-spacing:-.02em}
+.big small{font-size:.32em;font-weight:400;letter-spacing:0;display:block;margin-top:8px;color:var(--muted);font-family:var(--mono)}
+.side{display:grid;grid-template-columns:auto auto;gap:2px 16px;font-family:var(--mono);font-size:14px;padding-bottom:6px}
+.side b{text-align:right}
+.stack{display:flex;height:34px;margin:18px 0 14px;border:1px solid var(--ink);background:#fff}
+.stack div{height:100%;transition:width .2s}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+td{padding:6px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n{text-align:right;font-family:var(--mono);white-space:nowrap;padding-left:12px}
+td.p{text-align:right;font-family:var(--mono);color:var(--muted);width:56px}
+.sw{display:inline-block;width:11px;height:11px;margin-right:8px;vertical-align:baseline}
+.how{display:block;font-size:12.5px;color:var(--muted);font-family:var(--mono);margin-left:19px}
+.ref-row{display:grid;grid-template-columns:210px 1fr;gap:12px;align-items:center;margin:9px 0;font-size:14.5px}
+@media(max-width:560px){.ref-row{grid-template-columns:1fr;gap:2px}}
+.track{position:relative;height:16px;border-bottom:1px solid var(--rule)}
+.range{position:absolute;top:3px;height:10px;background:#9b9383;min-width:5px}
+.range.model{background:var(--us);height:16px;top:0;width:5px}
+.axis{position:relative;height:18px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}
+.hud{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;font-family:var(--mono);font-size:13.5px;margin-bottom:8px}
+.hud b{font-size:17px}
+#map{display:block;width:100%;height:auto;border:1px solid var(--ink);background:#dfe5e1}
+#map text{font-family:var(--mono);fill:var(--ink);paint-order:stroke;stroke:#eef0ea;stroke-width:3px;stroke-linejoin:round}
+#map .land{fill:#f6f1e4;stroke:var(--ink);stroke-width:1.1}
+#map .blockade{fill:none;stroke:var(--ink);stroke-width:1;stroke-dasharray:2 7;opacity:.45}
+#map .grat{stroke:#b9c4be;stroke-width:.6}
+#map .occ{fill:var(--us);opacity:.55}
+#map .arrow{fill:none;stroke:var(--us);stroke-width:3;stroke-dasharray:9 6;opacity:0;transition:opacity .3s}
+#map .on .arrow{opacity:.5}
+#map .live .arrow{opacity:1;animation:march .7s linear infinite}
+@keyframes march{to{stroke-dashoffset:-15}}
+#map .beach{font-size:10.5px;opacity:0;transition:opacity .3s}
+#map .on .beach{opacity:1}
+#map .city{font-size:10.5px;fill:var(--muted)}
+#map .dot{fill:var(--ink)}
+#map .bubble{fill-opacity:.4;stroke-width:1.2}
+#map .blab{font-size:11.5px;font-weight:700}
+#map .bnum{font-size:11.5px}
+.timeline{display:flex;align-items:center;gap:12px;margin-top:10px}
+.timeline input{flex:1;accent-color:var(--ink)}
+button.play{font-family:var(--mono);font-size:13px;padding:8px 14px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;border-radius:0;min-width:92px}
+.note{font-size:14.5px;color:#3a362f}
+.note li{margin-bottom:6px}
+footer{border-top:1px solid var(--ink);margin-top:10px;padding-top:14px;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Counterfactual &middot; Operation Downfall, 1945&ndash;46</div>
+  <h1>The Cost of Downfall</h1>
+  <p class="dek">How many people would have died if the war against Japan had ended by invasion? Nobody knows, and the planners of 1945 disagreed by a factor of twenty. This page does not give an answer. It lets you set the assumptions and see what follows from them.</p>
+</header>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <h2>Start from a scenario</h2>
+      <div class="presets" id="presets"></div>
+      <p class="preset-note" id="presetNote"></p>
+    </div>
+    <div class="card" id="controls"></div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>The scenario, month by month</h2>
+      <div class="hud">
+        <span><b id="hudDate"></b> &middot; <span id="hudMonth"></span></span>
+        <span>Deaths so far: <b id="hudTotal"></b></span>
+      </div>
+      <div class="hud" style="margin-top:-4px"><span id="hudPhase"></span></div>
+      <svg id="map" viewBox="0 0 805 574" role="img" aria-label="Schematic map of Japan from Kyushu to the Kanto Plain showing landings and cumulative deaths"></svg>
+      <div class="timeline">
+        <button class="play" id="play" type="button">Play</button>
+        <input type="range" id="time" min="0" max="10" step="0.05" aria-label="Month of the scenario">
+      </div>
+      <p class="hint" style="margin-top:8px">Schematic coastlines, not a survey map. Circle areas are proportional to cumulative deaths. Battle deaths are front-loaded and famine deaths back-loaded; both pacing curves are illustrative.</p>
+    </div>
+
+    <div class="card" aria-live="polite">
+      <h2>Estimated deaths under these assumptions</h2>
+      <div class="total">
+        <div class="big"><span id="total"></span><small id="totalExact"></small></div>
+        <div class="side">
+          <span>US dead</span><b id="sUsDead"></b>
+          <span>US wounded</span><b id="sUsWounded"></b>
+          <span>US casualties</span><b id="sUsCas"></b>
+          <span>Japanese dead</span><b id="sJp"></b>
+        </div>
+      </div>
+      <div class="stack" id="stack" role="img" aria-label="Share of deaths by category"></div>
+      <table id="breakdown"></table>
+    </div>
+
+    <div class="card">
+      <h2>American dead: this model against 1945 estimates (log scale)</h2>
+      <div id="refs"></div>
+      <div class="ref-row"><div></div><div class="axis" id="axis"></div></div>
+      <p class="note" style="margin:10px 0 0">For scale: the bombings of Hiroshima and Nagasaki killed roughly 110,000 to 210,000 people by the end of 1945. That comparison is context, not an argument. Whether invasion and the bombs were the only alternatives is itself disputed.</p>
+    </div>
+
+    <div class="card">
+      <h2>How the model works, and what it leaves out</h2>
+      <ul class="note">
+        <li><b>American dead</b> = Japanese defenders &divide; the exchange ratio. On Okinawa about 100,000 defenders killed about 12,500 Americans, ashore and at sea, which is roughly 8 to 1. The Joint War Plans Committee figures of June 1945 imply something closer to 21 to 1.</li>
+        <li><b>Defender numbers drive everything.</b> June planning assumed about 350,000 troops on Kyushu. By early August signals intelligence counted about 900,000.</li>
+        <li><b>Civilian deaths in the battle zones</b> are the least certain line. Okinawa killed perhaps a quarter of its civilians. Home-island geography, evacuation and civilian mobilisation could push that rate either way.</li>
+        <li><b>Deaths away from the beaches</b> scale with time: people dying under Japanese occupation across Asia, starvation in Japan after the failed 1945 harvest, and prisoners held under orders that they be killed if the homeland was invaded.</li>
+        <li><b>Not modelled:</b> the Soviet front in Manchuria, Korea and possibly Hokkaido; continued conventional bombing of Japanese cities; tactical use of atomic bombs or gas in support of the landings; British and Commonwealth losses; and the real chance that the Kyushu landing would have been cancelled in favour of blockade.</li>
+        <li>This is arithmetic on assumptions, not a simulation. Its use is to show which assumptions matter.</li>
+      </ul>
+      <h2 style="margin-top:18px">Further reading</h2>
+      <ul class="note">
+        <li>Richard B. Frank, <i>Downfall: The End of the Imperial Japanese Empire</i> (1999)</li>
+        <li>D. M. Giangreco, <i>Hell to Pay: Operation Downfall and the Invasion of Japan, 1945&ndash;1947</i> (2009)</li>
+        <li>Barton J. Bernstein, &ldquo;A Postwar Myth: 500,000 U.S. Lives Saved,&rdquo; <i>Bulletin of the Atomic Scientists</i> (1986)</li>
+        <li>Edward J. Drea, <i>MacArthur&rsquo;s ULTRA: Codebreaking and the War against Japan</i> (1992)</li>
+        <li>Tsuyoshi Hasegawa, <i>Racing the Enemy: Stalin, Truman, and the Surrender of Japan</i> (2005)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>The address of this page updates as you move the sliders, so a link to it preserves your scenario. Figures are rounded; the anchors quoted beside each slider are approximate and should be checked against the reading list before being cited.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var POW_HELD = 100000;
+
+var GROUPS = [
+ {title:"Olympic: southern Kyushu, November 1945", toggle:"olympic", toggleLabel:"Landing goes ahead", ctls:[
+  {k:"kyushuDef",label:"Japanese defenders on Kyushu",min:350,max:1000,step:25,unit:"k",dep:"olympic",hint:"June planning 350k · August intelligence 900k"},
+  {k:"kyushuCiv",label:"Civilians in the battle zone",min:1,max:5,step:0.5,unit:"M",dep:"olympic",hint:"Southern Kyushu held several million people"}
+ ]},
+ {title:"Coronet: Kanto Plain, March 1946", toggle:"coronet", toggleLabel:"Landing goes ahead", ctls:[
+  {k:"kantoDef",label:"Japanese defenders in Kanto",min:300,max:1500,step:50,unit:"k",dep:"coronet",hint:"Depends on what survived the Kyushu battle"},
+  {k:"kantoCiv",label:"Civilians in the battle zone",min:2,max:12,step:0.5,unit:"M",dep:"coronet",hint:"Tokyo and the surrounding plain"}
+ ]},
+ {title:"How the fighting goes", ctls:[
+  {k:"ratio",label:"Defenders per American death",min:5,max:30,step:1,unit:"",dep:"any",hint:"Okinawa ≈ 8 · June planners ≈ 21 · lower is worse"},
+  {k:"wounded",label:"Americans wounded per death",min:2,max:5,step:0.1,unit:"",dep:"any",hint:"Okinawa ≈ 3 · June planners ≈ 3.75"},
+  {k:"milFatal",label:"Share of defenders killed",min:30,max:95,step:5,unit:"%",dep:"any",hint:"Okinawa ≈ 90% · Pacific garrisons often higher"},
+  {k:"civRate",label:"Civilian death rate in battle zones",min:1,max:30,step:1,unit:"%",dep:"any",hint:"Okinawa ≈ 25%"}
+ ]},
+ {title:"Beyond the beaches", ctls:[
+  {k:"months",label:"Months the war continues past August 1945",min:3,max:18,step:1,unit:" mo",hint:"Olympic lands in month 3 · Coronet in month 7"},
+  {k:"asiaMonthly",label:"Deaths per month in occupied Asia",min:50,max:250,step:10,unit:"k",hint:"Published estimates run 100k to 250k"},
+  {k:"famine",label:"Starvation and disease deaths in Japan",min:0,max:3000,step:50,unit:"k",hint:"1945 rice harvest failed · rail attacks were planned"},
+  {k:"powShare",label:"Share of Allied prisoners killed",min:0,max:100,step:5,unit:"%",hint:"Of a conservative 100,000 prisoners and internees"}
+ ]}
+];
+
+var PRESETS = [
+ {id:"aug",name:"August intelligence",note:"Kyushu as American codebreakers saw it by early August 1945: about 900,000 defenders, with an exchange ratio somewhat better than Okinawa.",
+  v:{olympic:1,coronet:1,kyushuDef:900,kyushuCiv:3,kantoDef:600,kantoCiv:6,ratio:10,wounded:3,milFatal:70,civRate:8,months:10,asiaMonthly:100,famine:300,powShare:30}},
+ {id:"june",name:"June 1945 planners",note:"The assumptions behind the low staff estimates shown to Truman on 18 June: a thinly held Kyushu and Luzon-style loss rates. About 40,000 American dead.",
+  v:{olympic:1,coronet:1,kyushuDef:350,kyushuCiv:3,kantoDef:500,kantoCiv:6,ratio:21,wounded:3.8,milFatal:70,civRate:2,months:10,asiaMonthly:100,famine:100,powShare:10}},
+ {id:"oki",name:"Okinawa everywhere",note:"Okinawa's ratios applied to both landings, with a long war, famine and most prisoners killed. Close to the grimmest contemporary projections.",
+  v:{olympic:1,coronet:1,kyushuDef:900,kyushuCiv:3,kantoDef:1000,kantoCiv:6,ratio:8,wounded:3,milFatal:90,civRate:25,months:12,asiaMonthly:200,famine:1000,powShare:80}},
+ {id:"block",name:"Blockade, no invasion",note:"The landings are cancelled, as the Navy was beginning to urge in August 1945. No battle deaths, but a longer war and mass starvation.",
+  v:{olympic:0,coronet:0,kyushuDef:900,kyushuCiv:3,kantoDef:600,kantoCiv:6,ratio:10,wounded:3,milFatal:70,civRate:8,months:9,asiaMonthly:150,famine:2000,powShare:20}}
+];
+
+var REFS = [
+ {label:"Joint War Plans Committee, June 1945",lo:40000,hi:40000},
+ {label:"Shockley study for Stimson's office",lo:400000,hi:800000},
+ {label:"Hoover memorandum to Truman",lo:500000,hi:1000000}
+];
+
+var CATS = [
+ {k:"us",label:"American military",color:"var(--us)"},
+ {k:"jmil",label:"Japanese military",color:"var(--jmil)"},
+ {k:"jciv",label:"Japanese civilians in the battle zones",color:"var(--jciv)"},
+ {k:"famine",label:"Starvation and disease in Japan",color:"var(--famine)"},
+ {k:"asia",label:"Occupied Asia",color:"var(--asia)"},
+ {k:"pow",label:"Allied prisoners and internees",color:"var(--pow)"}
+];
+
+var state = {};
+var activePreset = "aug";
+var $ = function(id){return document.getElementById(id);};
+
+function fmt(n){return Math.round(n).toLocaleString("en-US");}
+function round1k(n){return Math.round(n/1000)*1000;}
+function words(n){
+  if(n>=1e6){return (n/1e6).toFixed(n>=1e7?0:1)+" million";}
+  return fmt(round1k(n));
+}
+function show(c,v){
+  if(c.unit==="k"){return v>=1000?(v/1000).toFixed(2).replace(/0$/,"")+" million":fmt(v*1000);}
+  if(c.unit==="M"){return v+" million";}
+  return v+c.unit;
+}
+function enabled(dep){
+  if(!dep){return true;}
+  if(dep==="any"){return !!(state.olympic||state.coronet);}
+  return !!state[dep];
+}
+
+function build(){
+  var box=$("controls"); box.innerHTML="<h2>Adjust the assumptions</h2>";
+  GROUPS.forEach(function(g){
+    var fs=document.createElement("fieldset");
+    var lg=document.createElement("legend"); lg.textContent=g.title; fs.appendChild(lg);
+    if(g.toggle){
+      var t=document.createElement("label"); t.className="toggle";
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.id="t_"+g.toggle;
+      cb.addEventListener("change",function(){state[g.toggle]=cb.checked?1:0;activePreset=null;render();});
+      t.appendChild(cb); t.appendChild(document.createTextNode(g.toggleLabel)); fs.appendChild(t);
+    }
+    g.ctls.forEach(function(c){
+      var d=document.createElement("div"); d.className="ctl"; d.id="c_"+c.k;
+      var lab=document.createElement("label"); lab.htmlFor="r_"+c.k;
+      var sp=document.createElement("span"); sp.textContent=c.label;
+      var out=document.createElement("output"); out.id="o_"+c.k;
+      lab.appendChild(sp); lab.appendChild(out);
+      var r=document.createElement("input"); r.type="range"; r.id="r_"+c.k; r.min=c.min; r.max=c.max; r.step=c.step;
+      r.addEventListener("input",function(){state[c.k]=parseFloat(r.value);activePreset=null;render();});
+      var h=document.createElement("div"); h.className="hint"; h.textContent=c.hint;
+      d.appendChild(lab); d.appendChild(r); d.appendChild(h); fs.appendChild(d);
+    });
+    box.appendChild(fs);
+  });
+  var pb=$("presets");
+  PRESETS.forEach(function(p){
+    var b=document.createElement("button"); b.className="preset"; b.type="button"; b.textContent=p.name; b.id="p_"+p.id;
+    b.addEventListener("click",function(){apply(p);});
+    pb.appendChild(b);
+  });
+  var ax=$("axis");
+  [[10000,"10k"],[30000,"30k"],[100000,"100k"],[300000,"300k"],[1000000,"1M"]].forEach(function(t){
+    var s=document.createElement("span"); s.style.left=pos(t[0])+"%"; s.textContent=t[1]; ax.appendChild(s);
+  });
+}
+
+function apply(p){
+  Object.keys(p.v).forEach(function(k){state[k]=p.v[k];});
+  activePreset=p.id; render();
+}
+
+function pos(v){
+  var x=(Math.log(v)/Math.LN10-4)/2*100;
+  return Math.max(0,Math.min(100,x));
+}
+
+function compute(){
+  var o=state.olympic?1:0, c=state.coronet?1:0;
+  var def=(o*state.kyushuDef+c*state.kantoDef)*1000;
+  var civ=(o*state.kyushuCiv+c*state.kantoCiv)*1e6;
+  var r={};
+  r.us=def/state.ratio;
+  r.usWounded=r.us*state.wounded;
+  r.jmil=def*state.milFatal/100;
+  r.jciv=civ*state.civRate/100;
+  r.famine=state.famine*1000;
+  r.asia=state.months*state.asiaMonthly*1000;
+  r.pow=POW_HELD*state.powShare/100;
+  r.total=r.us+r.jmil+r.jciv+r.famine+r.asia+r.pow;
+  r.how={
+    us:def?fmt(def)+" defenders ÷ "+state.ratio:"no landings",
+    jmil:def?state.milFatal+"% of "+fmt(def)+" defenders":"no landings",
+    jciv:civ?state.civRate+"% of "+(civ/1e6)+" million civilians":"no landings",
+    famine:"set directly",
+    asia:state.months+" months × "+fmt(state.asiaMonthly*1000),
+    pow:state.powShare+"% of "+fmt(POW_HELD)
+  };
+  return r;
+}
+
+function render(){
+  var minM=state.coronet?9:(state.olympic?5:3);
+  if(state.months<minM){state.months=minM;}
+  GROUPS.forEach(function(g){
+    if(g.toggle){$("t_"+g.toggle).checked=!!state[g.toggle];}
+    g.ctls.forEach(function(c){
+      var r=$("r_"+c.k); r.value=state[c.k];
+      $("o_"+c.k).textContent=show(c,state[c.k]);
+      var on=enabled(c.dep); r.disabled=!on; $("c_"+c.k).className="ctl"+(on?"":" off");
+    });
+  });
+  PRESETS.forEach(function(p){$("p_"+p.id).setAttribute("aria-pressed",p.id===activePreset?"true":"false");});
+  var ap=PRESETS.filter(function(p){return p.id===activePreset;})[0];
+  $("presetNote").textContent=ap?ap.note:"Custom scenario. The numbers at right follow from the sliders below.";
+
+  var r=compute();
+  $("total").textContent=words(r.total);
+  $("totalExact").textContent="about "+fmt(round1k(r.total))+" deaths in total";
+  $("sUsDead").textContent=fmt(round1k(r.us));
+  $("sUsWounded").textContent=fmt(round1k(r.usWounded));
+  $("sUsCas").textContent=fmt(round1k(r.us+r.usWounded));
+  $("sJp").textContent=fmt(round1k(r.jmil+r.jciv+r.famine));
+
+  var st=$("stack"), tb=$("breakdown"); st.innerHTML=""; tb.innerHTML="";
+  CATS.forEach(function(c){
+    var share=r.total?r[c.k]/r.total*100:0;
+    var seg=document.createElement("div"); seg.style.width=share+"%"; seg.style.background=c.color; seg.title=c.label+": "+fmt(round1k(r[c.k]));
+    st.appendChild(seg);
+    var tr=document.createElement("tr");
+    tr.innerHTML='<td><span class="sw" style="background:'+c.color+'"></span>'+c.label+'<span class="how">'+r.how[c.k]+'</span></td>'+
+      '<td class="n">'+fmt(round1k(r[c.k]))+'</td><td class="p">'+Math.round(share)+'%</td>';
+    tb.appendChild(tr);
+  });
+
+  var rf=$("refs"); rf.innerHTML="";
+  var rows=REFS.slice(); rows.push({label:"This model",lo:r.us,hi:r.us,model:true});
+  rows.forEach(function(x){
+    var row=document.createElement("div"); row.className="ref-row";
+    var l=document.createElement("div");
+    var val=x.lo===x.hi?fmt(round1k(x.lo)):fmt(x.lo)+" to "+fmt(x.hi);
+    l.innerHTML=(x.model?"<b>"+x.label+"</b>":x.label)+'<div class="hint">'+(x.model&&!x.lo?"no landings":val)+"</div>";
+    var t=document.createElement("div"); t.className="track";
+    if(x.lo>0){
+      var b=document.createElement("div"); b.className="range"+(x.model?" model":"");
+      var a=pos(x.lo), z=pos(x.hi);
+      b.style.left="calc("+a+"% - "+(x.lo===x.hi?2.5:0)+"px)";
+      if(x.lo!==x.hi){b.style.width=(z-a)+"%";}
+      t.appendChild(b);
+    }
+    row.appendChild(l); row.appendChild(t); rf.appendChild(row);
+  });
+  var tm=$("time"); tm.max=state.months;
+  if(follow||simT>state.months){simT=state.months;}
+  tm.value=simT;
+  renderMap();
+  save();
+}
+
+/* ---------- map and timeline ---------- */
+var simT=0, follow=true, playing=false, lastTs=0;
+var MONTHS=["August 1945","September 1945","October 1945","November 1945","December 1945","January 1946","February 1946","March 1946","April 1946","May 1946","June 1946","July 1946","August 1946","September 1946","October 1946","November 1946","December 1946","January 1947","February 1947"];
+function px(lon){return (lon-128.5)*57.4;}
+function py(lat){return (38.5-lat)*70;}
+function pathOf(pts){return "M"+pts.map(function(p){return px(p[0]).toFixed(1)+","+py(p[1]).toFixed(1);}).join("L")+"Z";}
+var KYUSHU=[[130.9,33.95],[131.7,33.6],[131.9,33.2],[131.9,32.9],[131.7,32.4],[131.45,31.9],[131.35,31.4],[131.1,31.3],[131.05,31.45],[130.95,31.1],[130.67,31.0],[130.75,31.6],[130.55,31.55],[130.6,31.2],[130.5,31.18],[130.2,31.25],[130.2,31.7],[130.2,32.1],[130.5,32.5],[130.6,32.8],[130.4,33.0],[130.2,32.6],[129.8,32.6],[129.7,33.1],[129.6,33.4],[130.0,33.5],[130.4,33.6]];
+var SHIKOKU=[[133.0,34.1],[133.6,34.25],[134.05,34.35],[134.6,34.2],[134.7,33.8],[134.18,33.25],[133.55,33.5],[133.0,32.75],[132.5,32.95],[132.4,33.4],[132.0,33.35],[132.5,33.6],[132.7,33.85]];
+var HONSHU=[[130.9,34.0],[131.4,34.4],[132.1,34.9],[132.7,35.4],[133.3,35.55],[134.2,35.55],[135.2,35.7],[135.5,35.5],[136.0,35.7],[136.1,36.3],[136.7,36.7],[136.75,37.3],[137.3,37.5],[137.0,37.1],[137.0,36.8],[137.6,36.95],[138.2,37.15],[138.8,37.6],[139.0,37.9],[139.5,38.3],[139.8,38.9],[140.0,39.7],[141.9,39.6],[141.6,38.4],[141.0,38.3],[140.95,37.8],[141.0,37.0],[140.6,36.4],[140.85,35.75],[140.4,35.3],[140.3,35.1],[139.85,34.9],[139.85,35.3],[140.05,35.6],[139.8,35.65],[139.65,35.3],[139.65,35.15],[139.4,35.3],[139.15,35.25],[139.15,34.7],[138.85,34.6],[138.75,35.05],[138.5,35.0],[138.2,34.6],[137.6,34.65],[137.0,34.6],[137.2,34.8],[136.9,35.05],[136.6,34.9],[136.55,34.6],[136.9,34.3],[136.3,34.0],[135.75,33.45],[135.35,33.7],[135.1,34.1],[135.2,34.3],[135.4,34.6],[135.0,34.65],[134.5,34.75],[133.9,34.55],[133.2,34.35],[132.5,34.3],[132.2,33.95],[131.8,34.0],[131.2,33.95]];
+var BUBBLES=[
+ {k:"asia",label:"Occupied Asia (off map)",lon:130.2,lat:36.6,color:"var(--asia)",lab:"below"},
+ {k:"famine",label:"Famine in Japan",lon:137.3,lat:36.3,color:"var(--famine)",lab:"above"},
+ {k:"kanto",label:"Kanto battle",lon:140.0,lat:35.7,color:"var(--jmil)",lab:"above"},
+ {k:"kyushu",label:"Kyushu battle",lon:130.9,lat:31.7,color:"var(--jmil)",lab:"right"},
+ {k:"pow",label:"Prisoners",lon:135.4,lat:34.6,color:"var(--pow)",lab:"below"}
+];
+function arrow(a,b,name,anchor){
+  var x1=px(a[0]),y1=py(a[1]),x2=px(b[0]),y2=py(b[1]);
+  return '<path class="arrow" marker-end="url(#ah)" d="M'+x1.toFixed(1)+','+y1.toFixed(1)+'L'+x2.toFixed(1)+','+y2.toFixed(1)+'"/>'+
+    '<text class="beach" text-anchor="'+anchor+'" x="'+x1.toFixed(1)+'" y="'+(y1+14).toFixed(1)+'">'+name+'</text>';
+}
+function buildMap(){
+  var h='<defs><clipPath id="clipK"><path d="'+pathOf(KYUSHU)+'"/></clipPath><clipPath id="clipH"><path d="'+pathOf(HONSHU)+'"/></clipPath>'+
+    '<marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10Z" fill="#1f3a5f"/></marker></defs>';
+  var lon,lat;
+  for(lon=130;lon<=142;lon+=2){h+='<line class="grat" x1="'+px(lon)+'" x2="'+px(lon)+'" y1="0" y2="574"/>';}
+  for(lat=32;lat<=38;lat+=2){h+='<line class="grat" y1="'+py(lat)+'" y2="'+py(lat)+'" x1="0" x2="805"/>';}
+  [KYUSHU,SHIKOKU,HONSHU].forEach(function(p){
+    h+='<path class="blockade" d="'+pathOf(p)+'" transform="translate(0,7)"/><path class="land" d="'+pathOf(p)+'"/>';
+  });
+  h+='<rect id="occK" class="occ" clip-path="url(#clipK)" x="0" width="805" y="574" height="0"/>';
+  h+='<g clip-path="url(#clipH)"><circle id="occC" class="occ" cx="'+px(139.95)+'" cy="'+py(35.45)+'" r="0"/></g>';
+  [["Tokyo",139.75,35.68],["Osaka",135.5,34.69],["Hiroshima",132.46,34.39],["Nagasaki",129.87,32.75],["Fukuoka",130.4,33.59]].forEach(function(c){
+    h+='<circle class="dot" r="2.5" cx="'+px(c[1])+'" cy="'+py(c[2])+'"/><text class="city" x="'+(px(c[1])+6)+'" y="'+(py(c[2])-5)+'">'+c[0]+'</text>';
+  });
+  h+='<g id="gO">'+arrow([129.2,30.75],[130.1,31.65],"Kushikino","middle")+arrow([131.3,30.6],[131.12,31.22],"Ariake Bay","middle")+arrow([132.6,31.1],[131.6,31.85],"Miyazaki","middle")+'</g>';
+  h+='<g id="gC">'+arrow([141.9,34.5],[140.6,35.42],"Kujukuri","middle")+arrow([139.75,33.6],[139.42,35.15],"Sagami Bay","middle")+'</g>';
+  BUBBLES.forEach(function(b){
+    h+='<g id="b_'+b.k+'"><circle class="bubble" cx="'+px(b.lon)+'" cy="'+py(b.lat)+'" r="0" fill="'+b.color+'" stroke="'+b.color+'"/>'+
+       '<text class="blab"></text><text class="bnum"></text></g>';
+  });
+  $("map").innerHTML=h;
+}
+function clamp01(x){return x<0?0:(x>1?1:x);}
+function ease(x){x=clamp01(x);return 1-(1-x)*(1-x);}
+function at(t){
+  var M=state.months, o=state.olympic?1:0, c=state.coronet?1:0;
+  var oEnd=Math.min(7,M), cEnd=Math.min(11,M);
+  var fO=o?ease((t-3)/(oEnd-3)):0, fC=c?ease((t-7)/(cEnd-7)):0;
+  var rate=function(def,civ){return def*1000/state.ratio+def*1000*state.milFatal/100+civ*1e6*state.civRate/100;};
+  var ps=o?3:(c?7:0);
+  var r={fO:fO,fC:fC,oLive:o&&t>=3&&t<oEnd,cLive:c&&t>=7&&t<cEnd,oOn:o&&t>=3,cOn:c&&t>=7};
+  r.kyushu=fO*rate(state.kyushuDef,state.kyushuCiv);
+  r.kanto=fC*rate(state.kantoDef,state.kantoCiv);
+  r.asia=Math.min(t,M)*state.asiaMonthly*1000;
+  r.famine=state.famine*1000*Math.pow(clamp01(t/M),2);
+  r.pow=POW_HELD*state.powShare/100*clamp01((t-ps)/(M-ps));
+  r.total=r.kyushu+r.kanto+r.asia+r.famine+r.pow;
+  return r;
+}
+function renderMap(){
+  var t=simT, M=state.months, r=at(t);
+  var mi=Math.min(MONTHS.length-1,Math.floor(t+1e-6));
+  $("hudDate").textContent=MONTHS[mi];
+  $("hudMonth").textContent="month "+mi+" of "+M;
+  $("hudTotal").textContent=fmt(round1k(r.total));
+  var ph;
+  if(t>=M){ph="End of scenario.";}
+  else if(r.cLive){ph="Coronet: fighting on the Kanto Plain.";}
+  else if(r.oLive){ph="Olympic: fighting in southern Kyushu.";}
+  else if(r.oOn&&state.coronet){ph="Southern Kyushu held as a base. Build-up for Coronet.";}
+  else if(r.oOn||r.cOn){ph="Landings complete. Blockade and bombing continue.";}
+  else if(state.olympic||state.coronet){ph="Blockade and bombing. Invasion forces assembling.";}
+  else{ph="Blockade and bombing. No landings.";}
+  $("hudPhase").textContent=ph;
+  var front=py(31.0+1.15*r.fO), occK=$("occK");
+  occK.setAttribute("y",r.oOn?front:574); occK.setAttribute("height",r.oOn?574-front:0);
+  $("occC").setAttribute("r",(72*r.fC).toFixed(1));
+  $("gO").setAttribute("class",r.oLive?"on live":(r.oOn?"on":""));
+  $("gC").setAttribute("class",r.cLive?"on live":(r.cOn?"on":""));
+  BUBBLES.forEach(function(b){
+    var g=$("b_"+b.k), v=r[b.k], rad=Math.sqrt(v)*0.0354;
+    var cx=px(b.lon), cy=py(b.lat), ch=g.childNodes;
+    ch[0].setAttribute("r",rad.toFixed(1));
+    var show=v>=500, tx=cx, ty, anchor="middle";
+    if(b.lab==="above"){ty=cy-rad-20;}
+    else if(b.lab==="below"){ty=cy+rad+15;}
+    else{tx=cx+rad*0.7+6; ty=cy-rad*0.7-16; anchor="start";}
+    [ch[1],ch[2]].forEach(function(n,i){
+      n.setAttribute("x",tx.toFixed(1)); n.setAttribute("y",(ty+i*14).toFixed(1));
+      n.setAttribute("text-anchor",anchor); n.textContent=show?(i?fmt(round1k(v)):b.label):"";
+    });
+  });
+  $("play").textContent=playing?"Pause":(simT>=M?"Replay":"Play");
+}
+function tick(ts){
+  if(!playing){return;}
+  var dt=lastTs?(ts-lastTs)/1000:0; lastTs=ts;
+  simT+=dt*state.months/14;
+  if(simT>=state.months){simT=state.months; playing=false; follow=true;}
+  $("time").value=simT; renderMap();
+  if(playing){requestAnimationFrame(tick);}
+}
+function wireTimeline(){
+  $("play").addEventListener("click",function(){
+    if(playing){playing=false; renderMap(); return;}
+    if(simT>=state.months){simT=0;}
+    follow=false; playing=true; lastTs=0; requestAnimationFrame(tick);
+  });
+  $("time").addEventListener("input",function(){
+    playing=false; simT=parseFloat($("time").value); follow=simT>=state.months; renderMap();
+  });
+}
+
+function save(){
+  var parts=Object.keys(state).map(function(k){return k+"="+state[k];});
+  try{history.replaceState(null,"","#"+parts.join("&"));}catch(e){}
+}
+function load(){
+  var h=location.hash.replace(/^#/,""); if(!h){return false;}
+  var ok=false, base=PRESETS[0].v;
+  h.split("&").forEach(function(p){
+    var kv=p.split("="), v=parseFloat(kv[1]);
+    if(Object.prototype.hasOwnProperty.call(base,kv[0])&&isFinite(v)){state[kv[0]]=v; ok=true;}
+  });
+  return ok;
+}
+
+build(); buildMap(); wireTimeline();
+Object.keys(PRESETS[0].v).forEach(function(k){state[k]=PRESETS[0].v[k];});
+if(load()){
+  activePreset=null;
+  PRESETS.forEach(function(p){
+    if(Object.keys(p.v).every(function(k){return p.v[k]===state[k];})){activePreset=p.id;}
+  });
+}
+render();
+})();
+</script>
+</body>
+</html>
